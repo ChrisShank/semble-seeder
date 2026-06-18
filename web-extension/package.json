@@ -1,0 +1,25 @@
+{
+  "name": "sembler",
+  "version": "0.0.1",
+  "private": true,
+  "description": "semble web extension",
+  "author": "Christopher Shank <chris.shank.23@gmail.com>",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --build --pretty && vite build"
+  },
+  "dependencies": {
+    "@semble.so/api": "^0.0.4",
+    "lit": "^3.3.3",
+    "webextension-polyfill": "^0.12.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/webextension-polyfill": "^0.12.5",
+    "typescript": "^6.0.0",
+    "vite": "^8.0.0",
+    "vite-plugin-web-extension": "^4.5.0"
+  }
+}

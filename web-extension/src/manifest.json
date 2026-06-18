@@ -1,0 +1,28 @@
+{
+  "name": "Sembler",
+  "version": "1.0.0",
+  "manifest_version": 3,
+  "permissions": ["scripting", "storage", "webRequest", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_icon": {
+      "32": "/icon32.png"
+    },
+    "default_title": "Semble It"
+  },
+  "background": {
+    "service_worker": "src/background.ts"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*/*"],
+      "js": ["src/content-script.ts"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["src/injected.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

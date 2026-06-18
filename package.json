@@ -10,13 +10,18 @@
   },
   "devDependencies": {
     "typescript": "~6.0.2",
-    "vite": "^8.0.9"
+    "vite": "^8.0.9",
+    "vite-plugin-mkcert": "^1.17.12"
   },
   "dependencies": {
     "@atcute/atproto": "^3.1.11",
     "@atcute/client": "^4.2.1",
     "@atcute/identity-resolver": "^1.2.2",
     "@atcute/oauth-browser-client": "^3.0.0",
-    "@folkjs/dom": "^0.0.10"
+    "@folkjs/dom": "^0.0.10",
+    "@semble.so/api": "^0.0.5",
+    "lit": "^3.3.3",
+    "uhtml": "^5.0.9",
+    "zod": "^3.25.76"
   }
 }

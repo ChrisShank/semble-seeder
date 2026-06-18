@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Foraging</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overscroll-behavior: none;
+        touch-action: none;
+        margin: 0;
+        font-family: sans-serif;
+      }
+
+      sliding-pane {
+        height: 100%;
+      }
+
+      article > h2 {
+        transform-origin: top left;
+        /* start rotating at 90% visibility */
+        rotate: max(0deg, calc((10 * var(--pane-visibility) - 9) * 90deg));
+      }
+
+      article > :not(h2) {
+        /* start rotating at 90% visibility */
+        opacity: max(0, calc(-10 * var(--pane-visibility) + 10));
+      }
+    </style>
+  </head>
+  <body>
+    <sliding-pane>
+      <semble-user handle="chrisshank.com"></semble-user>
+    </sliding-pane>
+
+    <script type="module" src="./foraging.ts"></script>
+  </body>
+</html>

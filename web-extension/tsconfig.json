@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["@types/webextension-polyfill"],
+
+    /* Base Options: */
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "target": "ESNext",
+    "resolveJsonModule": true,
+    "moduleDetection": "force",
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+
+    /* Strictness */
+    "strict": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "useDefineForClassFields": false,
+
+    "experimentalDecorators": true,
+
+    /* If transpiling with TypeScript: */
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "checkJs": false,
+    "module": "ESNext",
+    "sourceMap": true,
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "composite": true,
+    "declarationMap": true
+  },
+  "include": ["src/**/*"]
+}
