@@ -1,8 +1,8 @@
 import { createSembleClient } from '@semble.so/api';
 import browser from 'webextension-polyfill';
 
-const sembleClient = createSembleClient({
-  apiKey: 'sk_cudlUtOcGSuNnmPs7xnN1Ta8PFdcaa3g',
+let sembleClient = createSembleClient({
+  apiKey: '',
 });
 
 let myLinksCache = new Set<string>();
@@ -60,7 +60,10 @@ async function fetchSembleLinks(identifier: string) {
 }
 
 async function fetchSembleData() {
-  const { sembleLinks } = await browser.storage.local.get('sembleLinks');
+  const { sembleLinks, sembleApiKey } = await browser.storage.local.get(['sembleLinks', 'sembleApiKey']);
+  if (sembleApiKey) {
+    sembleClient = createSembleClient({ apiKey: sembleApiKey as string });
+  }
 
   if (sembleLinks) {
     const lastUpdated = (sembleLinks as any).lastUpdated;
@@ -126,4 +129,11 @@ browser.tabs.onActivated.addListener(async ({ tabId }) => {
 browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   // The URL or page load changed — the saved state may differ.
   if (changeInfo.url) setBadge(tab);
+});
+
+browser.storage.local.onChanged.addListener(({ sembleApiKey }) => {
+  if (sembleApiKey !== undefined) {
+    console.log('new semble api key');
+    sembleClient = createSembleClient({ apiKey: sembleApiKey as string });
+  }
 });
