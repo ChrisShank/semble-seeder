@@ -5,22 +5,25 @@ const sembleClient = createSembleClient({
   apiKey: 'sk_cudlUtOcGSuNnmPs7xnN1Ta8PFdcaa3g',
 });
 
-let linksCache = new Set<string>();
+let myLinksCache = new Set<string>();
+let followersLinksCache = new Set<string>();
 
-async function fetchSembleCards() {
-  const { sembleLinks } = await browser.storage.local.get('sembleLinks');
+async function fetchSembleFollowers(identifier: string) {
+  const { status: followerStatus, body: followers } = await sembleClient.users.followingUsers({ query: { identifier, limit: 100 } });
 
-  if (sembleLinks) {
-    const lastUpdated = (sembleLinks as any).lastUpdated;
-    const now = Date.now();
+  if (followerStatus !== 200) return [];
 
-    // if the last fetch was less than 12 hours ago then dont fetch
-    if (now - lastUpdated < 12 * 60 * 60 * 1000) {
-      linksCache = new Set((sembleLinks as any).links);
-      return;
-    }
-  }
+  const followerLinks = await Promise.all(
+    followers.users.map(async (profile) => {
+      const links = await fetchSembleLinks(profile.handle);
+      return { profile, links };
+    }),
+  );
 
+  return followerLinks;
+}
+
+async function fetchSembleLinks(identifier: string) {
   let thereAreMorePages = true;
   let page: number | undefined = undefined;
   const links = [];
@@ -29,8 +32,9 @@ async function fetchSembleCards() {
     const {
       status,
       body: { cards, pagination },
-    } = await sembleClient.cards.myUrlCards({
+    } = await sembleClient.cards.cardsByUser({
       query: {
+        identifier,
         limit: 100,
         page,
       },
@@ -52,14 +56,40 @@ async function fetchSembleCards() {
     }
   }
 
+  return links;
+}
+
+async function fetchSembleData() {
+  const { sembleLinks } = await browser.storage.local.get('sembleLinks');
+
+  if (sembleLinks) {
+    const lastUpdated = (sembleLinks as any).lastUpdated;
+    const now = Date.now();
+
+    // if the last fetch was less than 12 hours ago then don't fetch
+    if (now - lastUpdated < 12 * 60 * 60 * 1000) {
+      myLinksCache = new Set((sembleLinks as any).links);
+      followersLinksCache = new Set((sembleLinks as any).followers.flatMap((follower: any) => follower.links));
+      return;
+    }
+  }
+
+  const { status: profileStatus, body: profile } = await sembleClient.users.myProfile();
+
+  if (profileStatus !== 200) return;
+
+  const [links, followers] = await Promise.all([fetchSembleLinks(profile.handle), fetchSembleFollowers(profile.handle)]);
+
   browser.storage.local.set({
     sembleLinks: {
       lastUpdated: Date.now(),
       links,
+      followers,
     },
   });
 
-  linksCache = new Set(links);
+  myLinksCache = new Set(links);
+  followersLinksCache = new Set(followers.flatMap((follower) => follower.links));
 
   const [tab] = await browser.tabs.query({
     active: true,
@@ -69,19 +99,22 @@ async function fetchSembleCards() {
   setBadge(tab);
 }
 
-fetchSembleCards();
+fetchSembleData();
 
 function setBadge(tab: browser.Tabs.Tab) {
   const tabId = tab.id;
   const url = new URL(tab.url || '');
   url.hash = '';
-  console.log(tab.url, url.toString(), linksCache);
-  const saved = linksCache.has(url.toString());
-  console.log(saved);
-  browser.action.setBadgeText({ tabId, text: saved ? '✓' : '' });
+
+  const saved = myLinksCache.has(url.toString());
+  const followersSaved = followersLinksCache.has(url.toString());
+
+  browser.action.setBadgeText({ tabId, text: saved || followersSaved ? '✓' : '' });
+  browser.action.setBadgeTextColor({ tabId, color: '#ffffff' });
   if (saved) {
+    browser.action.setBadgeBackgroundColor({ tabId, color: '#ff6400' });
+  } else if (followersSaved) {
     browser.action.setBadgeBackgroundColor({ tabId, color: '#16a34a' });
-    browser.action.setBadgeTextColor({ tabId, color: '#ffffff' });
   }
 }
 

@@ -11,10 +11,10 @@ styles.replaceSync(`
       }
     }
 
-    a[data-semble-saved="similar"] {
+    a[data-semble-saved="follower"] {
       &, & * {
-        color: rgba(254, 133, 55, 0.2) !important;
-        text-decoration-color: rgba(254, 133, 55, 0.2) !important;
+        color: #16a34a !important;
+        text-decoration-color: #16a34a !important;
       }
     }
       
@@ -37,15 +37,15 @@ styles.replaceSync(`
       z-index: calc(Infinity);
     }
 
-    semble-header, semble-panel, semble-footer, body-shadow {
+    semble-count, semble-header, semble-panel, semble-footer {
+      font-family: Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji !important;
+    }
+
+    /*semble-header, semble-panel, semble-footer, body-shadow {
       opacity: 0;
       display: block;
       transition: opacity 0.25s ease-out;
       overflow: hidden;
-    }
-
-    semble-count, semble-header, semble-panel, semble-footer {
-      font-family: Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji !important;
     }
 
     html {
@@ -137,7 +137,7 @@ styles.replaceSync(`
           inset 0 -2px 8px rgb(0 0 0 / 0.15);
         z-index: 1;
       }
-    }
+    }*/
   }
 `);
 
@@ -154,15 +154,15 @@ function injectScript(src: string) {
 }
 
 const sc = document.createElement('semble-count');
-sc.role = 'button';
-sc.onclick = () => {
-  document.documentElement.toggleAttribute('data-semble-zoom-out');
-};
+// sc.role = 'button';
+// sc.onclick = () => {
+//   document.documentElement.toggleAttribute('data-semble-zoom-out');
+// };
 document.documentElement.append(sc);
 
 function updateSembleCount() {
   const links: HTMLAnchorElement[] = Array.from(document.body.querySelectorAll('a[href]:not([href^="#"])'));
-  const sembleLinks = links.filter((link) => link.hasAttribute('data-semble-saved'));
+  const sembleLinks = links.filter((link) => link.matches('[data-semble-saved="exact"]'));
   sc.textContent = `${sembleLinks.length} / ${links.length} saved`;
 
   const semblePanel = document.querySelector('semble-panel');
@@ -198,6 +198,7 @@ const mo = new MutationObserver((entries) => {
 });
 
 let savedSembleLinks = new Set<string>();
+let followersLinksCache = new Set<string>();
 
 function processLinks(links: HTMLAnchorElement[]) {
   for (const link of links) {
@@ -205,6 +206,8 @@ function processLinks(links: HTMLAnchorElement[]) {
     if (savedSembleLinks.has(url)) {
       // console.log('hit', url);
       link.setAttribute('data-semble-saved', 'exact');
+    } else if (followersLinksCache.has(url)) {
+      link.setAttribute('data-semble-saved', 'follower');
     }
   }
 
@@ -217,7 +220,7 @@ function parseLinks() {
 }
 
 async function setup() {
-  await injectScript('src/injected.js');
+  // await injectScript('src/injected.js');
 
   mo.disconnect();
 
@@ -226,6 +229,7 @@ async function setup() {
 
     if (changes.sembleLinks !== undefined) {
       savedSembleLinks = new Set((sembleLinks as any).links as string[]);
+      followersLinksCache = new Set((sembleLinks as any).followers.flatMap((follower: any) => follower.links));
       console.log('change', savedSembleLinks);
       parseLinks();
     }
@@ -236,6 +240,8 @@ async function setup() {
   if (sembleLinks == null) return;
   else {
     savedSembleLinks = new Set((sembleLinks as any).links as string[]);
+    followersLinksCache = new Set((sembleLinks as any).followers.flatMap((follower: any) => follower.links));
+
     console.log('first load', savedSembleLinks);
 
     parseLinks();
