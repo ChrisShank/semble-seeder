@@ -1,21 +1,20 @@
 {
-  "name": "Sembler",
+  "name": "Semble It",
+  "description": "Browse the web with Semble at your side",
   "version": "1.0.0",
   "manifest_version": 3,
-  "permissions": ["scripting", "storage", "webRequest", "tabs"],
+  "permissions": ["scripting", "storage", "tabs"],
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_icon": {
       "32": "/icon32.png"
     },
-    "default_title": "Semble It"
+    "default_title": "Semble It",
+    "default_popup": "src/popup/index.html"
   },
   "background": {
-    "service_worker": "src/background.ts"
-  },
-  "options_ui": {
-    "page": "src/options/index.html",
-    "open_in_tab": true
+    "service_worker": "src/background.ts",
+    "scripts": ["src/background.ts"]
   },
   "content_scripts": [
     {
@@ -27,6 +26,18 @@
     {
       "resources": ["src/injected.js"],
       "matches": ["<all_urls>"]
+    },
+    {
+      "resources": ["src/content-script.css"],
+      "matches": ["<all_urls>"]
     }
-  ]
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "semble-it@cosmik.network",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  }
 }

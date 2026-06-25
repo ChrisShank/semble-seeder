@@ -59,10 +59,13 @@ async function fetchSembleLinks(identifier: string) {
   return links;
 }
 
-async function fetchSembleData() {
+async function setup() {
   const { sembleLinks, sembleApiKey } = await browser.storage.local.get(['sembleLinks', 'sembleApiKey']);
   if (sembleApiKey) {
     sembleClient = createSembleClient({ apiKey: sembleApiKey as string });
+  } else {
+    console.log('no API key');
+    return;
   }
 
   if (sembleLinks) {
@@ -71,12 +74,14 @@ async function fetchSembleData() {
 
     // if the last fetch was less than 12 hours ago then don't fetch
     if (now - lastUpdated < 12 * 60 * 60 * 1000) {
+      console.log('semble data cached');
       myLinksCache = new Set((sembleLinks as any).links);
       followersLinksCache = new Set((sembleLinks as any).followers.flatMap((follower: any) => follower.links));
       return;
     }
   }
 
+  console.log('semble data loading');
   const { status: profileStatus, body: profile } = await sembleClient.users.myProfile();
 
   if (profileStatus !== 200) return;
@@ -94,6 +99,8 @@ async function fetchSembleData() {
   myLinksCache = new Set(links);
   followersLinksCache = new Set(followers.flatMap((follower) => follower.links));
 
+  console.log('semble data loaded');
+
   const [tab] = await browser.tabs.query({
     active: true,
     currentWindow: true,
@@ -102,7 +109,7 @@ async function fetchSembleData() {
   setBadge(tab);
 }
 
-fetchSembleData();
+setup();
 
 function setBadge(tab: browser.Tabs.Tab) {
   const tabId = tab.id;
@@ -133,7 +140,7 @@ browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 
 browser.storage.local.onChanged.addListener(({ sembleApiKey }) => {
   if (sembleApiKey !== undefined) {
-    console.log('new semble api key');
-    sembleClient = createSembleClient({ apiKey: sembleApiKey as string });
+    console.log('new semble api key', sembleApiKey);
+    setup();
   }
 });
