@@ -117,48 +117,6 @@ async function setup() {
   });
 
   setBadge(tab);
-
-  browser.contextMenus.onClicked.addListener((info, tab) => {
-    console.log('menu click', info);
-    switch (info.menuItemId) {
-      case 'semble-save-tab': {
-        const url = info.pageUrl;
-        if (url === undefined || myLinksCache.has(url)) return;
-
-        sembleClient.cards.addUrlToLibrary({ body: { url } });
-        addLinkToStorage(url);
-        if (tab) setBadge(tab);
-        break;
-      }
-      case 'semble-save-page': {
-        const url = info.pageUrl;
-        console.log('save page', url, myLinksCache.has(url || ''));
-        if (url === undefined || myLinksCache.has(url)) return;
-
-        sembleClient.cards.addUrlToLibrary({ body: { url } });
-        addLinkToStorage(url);
-        if (tab) setBadge(tab);
-        break;
-      }
-      case 'semble-save-link': {
-        const url = info.linkUrl;
-        if (url === undefined || myLinksCache.has(url)) return;
-
-        console.log('saving link', url);
-        sembleClient.cards.addUrlToLibrary({ body: { url } });
-        addLinkToStorage(url);
-        break;
-      }
-      case 'semble-open-link':
-      case 'semble-open-page':
-      case 'semble-open-tab': {
-        const url = info.linkUrl || info.pageUrl;
-        if (url === undefined) return;
-        browser.tabs.create({ url: `https://semble.so/url?id=${url}` });
-        break;
-      }
-    }
-  });
 }
 
 setup();
@@ -178,12 +136,13 @@ function setBadge(tab: browser.Tabs.Tab) {
   const followersSaved = followersLinksCache.has(url.toString());
 
   browser.action.setBadgeText({ tabId, text: saved || followersSaved ? '✓' : '' });
-  browser.action.setBadgeTextColor({ tabId, color: '#ffffff' });
   if (saved) {
     browser.action.setBadgeBackgroundColor({ tabId, color: '#ff6400' });
   } else if (followersSaved) {
     browser.action.setBadgeBackgroundColor({ tabId, color: '#16a34a' });
   }
+  console.log(browser.action.setBadgeTextColor);
+  browser.action.setBadgeTextColor?.({ tabId, color: '#ffffff' });
 }
 
 async function addLinkToStorage(link: string) {
@@ -246,6 +205,49 @@ async function setupContextMenu() {
     browser.contextMenus.create({ id: 'semble-save-tab', title: 'Save tab to Semble', contexts: ['tab'] });
     browser.contextMenus.create({ id: 'semble-open-tab', title: 'Open tab in Semble', contexts: ['tab'] });
   }
+
+  console.log('register contextclick');
+  browser.contextMenus.onClicked.addListener((info, tab) => {
+    console.log('menu click', info);
+    switch (info.menuItemId) {
+      case 'semble-save-tab': {
+        const url = info.pageUrl;
+        if (url === undefined || myLinksCache.has(url)) return;
+
+        sembleClient.cards.addUrlToLibrary({ body: { url } });
+        addLinkToStorage(url);
+        if (tab) setBadge(tab);
+        break;
+      }
+      case 'semble-save-page': {
+        const url = info.pageUrl;
+        console.log('save page', url, myLinksCache.has(url || ''));
+        if (url === undefined || myLinksCache.has(url)) return;
+
+        sembleClient.cards.addUrlToLibrary({ body: { url } });
+        addLinkToStorage(url);
+        if (tab) setBadge(tab);
+        break;
+      }
+      case 'semble-save-link': {
+        const url = info.linkUrl;
+        if (url === undefined || myLinksCache.has(url)) return;
+
+        console.log('saving link', url);
+        sembleClient.cards.addUrlToLibrary({ body: { url } });
+        addLinkToStorage(url);
+        break;
+      }
+      case 'semble-open-link':
+      case 'semble-open-page':
+      case 'semble-open-tab': {
+        const url = info.linkUrl || info.pageUrl;
+        if (url === undefined) return;
+        browser.tabs.create({ url: `https://semble.so/url?id=${url}` });
+        break;
+      }
+    }
+  });
 }
 
 browser.runtime.onInstalled.addListener(() => setupContextMenu());
