@@ -50,8 +50,8 @@ const mo = new MutationObserver((entries) => {
     if (entry.type === 'childList') {
       entry.addedNodes.forEach((el) => {
         if (el instanceof HTMLAnchorElement) links.push(el);
-        else {
-          links.push(...(el as Element).querySelectorAll('a'));
+        else if (el instanceof Element) {
+          links.push(...el.querySelectorAll('a'));
         }
       });
     }

@@ -9,7 +9,7 @@
   },
   "version": "1.0.0",
   "manifest_version": 3,
-  "permissions": ["scripting", "storage", "tabs", "contextMenus"],
+  "permissions": ["scripting", "storage", "tabs", "contextMenus", "activeTab"],
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_icon": {
