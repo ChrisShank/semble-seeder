@@ -1,5 +1,5 @@
 @layer semble {
-  a[data-semble-saved='exact'] {
+  a[data-semble-link='saved'] {
     &,
     & * {
       color: #ff6400 !important;
@@ -7,7 +7,7 @@
     }
   }
 
-  a[data-semble-saved='follower'] {
+  a[data-semble-link='following'] {
     &,
     & * {
       color: #16a34a !important;

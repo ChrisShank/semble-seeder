@@ -1,12 +1,19 @@
 import { createSembleClient } from '@semble.so/api';
 import browser from 'webextension-polyfill';
 
+interface SembleData {
+  lastUpdated: number;
+  links: string[];
+  followers: Awaited<ReturnType<typeof fetchSembleFollowers>>;
+}
+
 let sembleClient = createSembleClient({
   apiKey: '',
 });
 
 let myLinksCache = new Set<string>();
 let followersLinksCache = new Set<string>();
+let sembleSavedData: SembleData | null = null;
 
 async function fetchSembleFollowers(identifier: string) {
   const { status: followerStatus, body: followers } = await sembleClient.users.followingUsers({ query: { identifier, limit: 100 } });
@@ -60,7 +67,9 @@ async function fetchSembleLinks(identifier: string) {
 }
 
 async function setup() {
-  const { sembleLinks, sembleApiKey } = await browser.storage.local.get(['sembleLinks', 'sembleApiKey']);
+  setupContextMenu();
+
+  const { sembleData, sembleApiKey } = await browser.storage.local.get(['sembleData', 'sembleApiKey']);
   if (sembleApiKey) {
     sembleClient = createSembleClient({ apiKey: sembleApiKey as string });
   } else {
@@ -68,15 +77,16 @@ async function setup() {
     return;
   }
 
-  if (sembleLinks) {
-    const lastUpdated = (sembleLinks as any).lastUpdated;
+  if (sembleData) {
+    const lastUpdated = (sembleData as any).lastUpdated;
     const now = Date.now();
 
     // if the last fetch was less than 12 hours ago then don't fetch
     if (now - lastUpdated < 12 * 60 * 60 * 1000) {
       console.log('semble data cached');
-      myLinksCache = new Set((sembleLinks as any).links);
-      followersLinksCache = new Set((sembleLinks as any).followers.flatMap((follower: any) => follower.links));
+      sembleSavedData = sembleData as any;
+      myLinksCache = new Set((sembleData as any).links);
+      followersLinksCache = new Set((sembleData as any).followers.flatMap((follower: any) => follower.links));
       return;
     }
   }
@@ -88,12 +98,14 @@ async function setup() {
 
   const [links, followers] = await Promise.all([fetchSembleLinks(profile.handle), fetchSembleFollowers(profile.handle)]);
 
+  sembleSavedData = {
+    lastUpdated: Date.now(),
+    links,
+    followers,
+  };
+
   browser.storage.local.set({
-    sembleLinks: {
-      lastUpdated: Date.now(),
-      links,
-      followers,
-    },
+    sembleData: sembleSavedData,
   });
 
   myLinksCache = new Set(links);
@@ -113,7 +125,12 @@ setup();
 
 function setBadge(tab: browser.Tabs.Tab) {
   const tabId = tab.id;
-  const url = new URL(tab.url || '');
+  if (!tab.url) {
+    browser.action.setBadgeText({ tabId, text: '' });
+    return;
+  }
+
+  const url = new URL(tab.url);
   url.hash = '';
 
   const saved = myLinksCache.has(url.toString());
@@ -126,6 +143,19 @@ function setBadge(tab: browser.Tabs.Tab) {
   } else if (followersSaved) {
     browser.action.setBadgeBackgroundColor({ tabId, color: '#16a34a' });
   }
+}
+
+async function addLinkToStorage(link: string) {
+  console.log(sembleSavedData);
+  if (sembleSavedData === null) return;
+
+  myLinksCache.add(link);
+  sembleSavedData.links.push(link);
+
+  console.log('resaving links');
+  browser.storage.local.set({
+    sembleData: { ...sembleSavedData },
+  });
 }
 
 browser.tabs.onActivated.addListener(async ({ tabId }) => {
@@ -144,3 +174,31 @@ browser.storage.local.onChanged.addListener(({ sembleApiKey }) => {
     setup();
   }
 });
+
+async function setupContextMenu() {
+  await browser.contextMenus.removeAll();
+
+  browser.contextMenus.create({ id: 'semble-save-page', title: 'Save page to Semble', contexts: ['page', 'tab'] });
+  browser.contextMenus.create({ id: 'semble-save-link', title: 'Save link to Semble', contexts: ['link'] });
+
+  browser.contextMenus.onClicked.addListener((info, tab) => {
+    switch (info.menuItemId) {
+      case 'semble-save-page': {
+        const url = info.pageUrl;
+        if (url === undefined || myLinksCache.has(url)) return;
+        sembleClient.cards.addUrlToLibrary({ body: { url } });
+        addLinkToStorage(url);
+        if (tab) setBadge(tab);
+        break;
+      }
+      case 'semble-save-link': {
+        const url = info.linkUrl;
+        if (url === undefined || myLinksCache.has(url)) return;
+        console.log('saving link', url);
+        sembleClient.cards.addUrlToLibrary({ body: { url } });
+        addLinkToStorage(url);
+        break;
+      }
+    }
+  });
+}

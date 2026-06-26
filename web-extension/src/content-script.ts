@@ -28,8 +28,8 @@ document.documentElement.append(sc);
 
 function updateSembleCount() {
   const links: HTMLAnchorElement[] = Array.from(document.body.querySelectorAll('a[href]:not([href^="#"])'));
-  const sembleLinks = links.filter((link) => link.matches('[data-semble-saved="exact"]'));
-  sc.textContent = `${sembleLinks.length} / ${links.length} saved`;
+  const sembleData = links.filter((link) => link.dataset.sembleLink);
+  sc.textContent = `${sembleData.length} / ${links.length} saved`;
 
   // const semblePanel = document.querySelector('semble-panel');
   // if (semblePanel === null) return;
@@ -69,9 +69,9 @@ function processLinks(links: HTMLAnchorElement[]) {
     const url = link.href;
     if (savedSembleLinks.has(url)) {
       // console.log('hit', url);
-      link.setAttribute('data-semble-saved', 'exact');
+      link.setAttribute('data-semble-link', 'saved');
     } else if (followersLinksCache.has(url)) {
-      link.setAttribute('data-semble-saved', 'follower');
+      link.setAttribute('data-semble-link', 'following');
     }
   }
 
@@ -92,30 +92,29 @@ async function setup() {
   browser.storage.local.onChanged.addListener((changes) => {
     console.log(changes);
 
-    if (changes.sembleLinks !== undefined) {
-      const { links, followers } = (changes.sembleLinks.newValue as any) || {};
+    if (changes.sembleData !== undefined) {
+      const { links, followers } = (changes.sembleData.newValue as any) || {};
       savedSembleLinks = new Set(links as string[]);
       followersLinksCache = new Set(followers.flatMap((follower: any) => follower.links));
-      console.log('change', savedSembleLinks);
       parseLinks();
     }
   });
 
-  const { sembleLinks } = await browser.storage.local.get('sembleLinks');
+  const { sembleData } = await browser.storage.local.get('sembleData');
 
-  if (sembleLinks == null) return;
+  if (sembleData == null) return;
   else {
-    savedSembleLinks = new Set((sembleLinks as any).links as string[]);
-    followersLinksCache = new Set((sembleLinks as any).followers.flatMap((follower: any) => follower.links));
+    savedSembleLinks = new Set((sembleData as any).links as string[]);
+    followersLinksCache = new Set((sembleData as any).followers.flatMap((follower: any) => follower.links));
 
     console.log('first load', savedSembleLinks);
     parseLinks();
   }
 
-  // mo.observe(document.body, {
-  //   subtree: true,
-  //   childList: true,
-  // });
+  mo.observe(document.body, {
+    subtree: true,
+    childList: true,
+  });
 }
 
 setup();
