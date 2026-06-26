@@ -27,17 +27,15 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://*/*"],
-      "js": ["src/content-script.ts"]
+      "matches": ["<all_urls>"],
+      "exclude_matches": ["https://semble.so/*"],
+      "js": ["src/content-script.ts"],
+      "css": ["src/content-script.css"]
     }
   ],
   "web_accessible_resources": [
     {
       "resources": ["src/injected.js"],
-      "matches": ["<all_urls>"]
-    },
-    {
-      "resources": ["src/content-script.css"],
       "matches": ["<all_urls>"]
     }
   ],

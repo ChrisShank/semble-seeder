@@ -1,12 +1,5 @@
 import browser from 'webextension-polyfill';
 
-function injectStyles(src: string) {
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = browser.runtime.getURL(src);
-  document.head.appendChild(link);
-}
-
 function injectScript(src: string) {
   const { promise, resolve } = Promise.withResolvers<void>();
   const s = document.createElement('script');
@@ -84,7 +77,6 @@ function parseLinks() {
 }
 
 async function setup() {
-  injectStyles('src/content-script.css');
   // await injectScript('src/injected.js');
 
   mo.disconnect();

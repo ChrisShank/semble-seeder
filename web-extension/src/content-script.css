@@ -17,7 +17,7 @@
 
   semble-count {
     border-radius: 2rem;
-    padding: 5px 7px;
+    padding: 5px 7px !important;
     background-color: #ff6400;
     display: flex;
     gap: 5px;

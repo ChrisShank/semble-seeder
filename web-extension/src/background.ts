@@ -67,8 +67,6 @@ async function fetchSembleLinks(identifier: string) {
 }
 
 async function setup() {
-  setupContextMenu();
-
   const { sembleData, sembleApiKey } = await browser.storage.local.get(['sembleData', 'sembleApiKey']);
   if (sembleApiKey) {
     sembleClient = createSembleClient({ apiKey: sembleApiKey as string });
@@ -119,11 +117,54 @@ async function setup() {
   });
 
   setBadge(tab);
+
+  browser.contextMenus.onClicked.addListener((info, tab) => {
+    console.log('menu click', info);
+    switch (info.menuItemId) {
+      case 'semble-save-tab': {
+        const url = info.pageUrl;
+        if (url === undefined || myLinksCache.has(url)) return;
+
+        sembleClient.cards.addUrlToLibrary({ body: { url } });
+        addLinkToStorage(url);
+        if (tab) setBadge(tab);
+        break;
+      }
+      case 'semble-save-page': {
+        const url = info.pageUrl;
+        console.log('save page', url, myLinksCache.has(url || ''));
+        if (url === undefined || myLinksCache.has(url)) return;
+
+        sembleClient.cards.addUrlToLibrary({ body: { url } });
+        addLinkToStorage(url);
+        if (tab) setBadge(tab);
+        break;
+      }
+      case 'semble-save-link': {
+        const url = info.linkUrl;
+        if (url === undefined || myLinksCache.has(url)) return;
+
+        console.log('saving link', url);
+        sembleClient.cards.addUrlToLibrary({ body: { url } });
+        addLinkToStorage(url);
+        break;
+      }
+      case 'semble-open-link':
+      case 'semble-open-page':
+      case 'semble-open-tab': {
+        const url = info.linkUrl || info.pageUrl;
+        if (url === undefined) return;
+        browser.tabs.create({ url: `https://semble.so/url?id=${url}` });
+        break;
+      }
+    }
+  });
 }
 
 setup();
 
 function setBadge(tab: browser.Tabs.Tab) {
+  console.log('set badge', tab.url);
   const tabId = tab.id;
   if (!tab.url) {
     browser.action.setBadgeText({ tabId, text: '' });
@@ -175,6 +216,22 @@ browser.storage.local.onChanged.addListener(({ sembleApiKey }) => {
   }
 });
 
+async function checkContextMenuSupport(testContext: browser.Menus.ContextType): Promise<boolean> {
+  try {
+    const id = `tmp-${testContext}`;
+    browser.contextMenus.create({
+      id,
+      title: id,
+      contexts: [testContext],
+    });
+    await browser.contextMenus.remove(id);
+    return true;
+  } catch {
+    console.info(`Context menus with context = ${testContext} is not supported in this browser`);
+    return false;
+  }
+}
+
 async function setupContextMenu() {
   await browser.contextMenus.removeAll();
 
@@ -184,48 +241,11 @@ async function setupContextMenu() {
   browser.contextMenus.create({ id: 'semble-open-page', title: 'Open page in Semble', contexts: ['page'] });
 
   // Firefox only
-  browser.contextMenus.create({ id: 'semble-save-tab', title: 'Save tab to Semble', contexts: ['tab'] });
-  browser.contextMenus.create({ id: 'semble-save-tab', title: 'Open tab in Semble', contexts: ['tab'] });
-
-  browser.contextMenus.onClicked.addListener((info, tab) => {
-    switch (info.menuItemId) {
-      case 'semble-save-tab': {
-        console.log(info);
-        const url = info.pageUrl;
-        if (url === undefined || myLinksCache.has(url)) return;
-
-        sembleClient.cards.addUrlToLibrary({ body: { url } });
-        addLinkToStorage(url);
-        if (tab) setBadge(tab);
-        break;
-      }
-      case 'semble-save-page': {
-        console.log(info);
-        const url = info.pageUrl;
-        if (url === undefined || myLinksCache.has(url)) return;
-
-        sembleClient.cards.addUrlToLibrary({ body: { url } });
-        addLinkToStorage(url);
-        if (tab) setBadge(tab);
-        break;
-      }
-      case 'semble-save-link': {
-        const url = info.linkUrl;
-        if (url === undefined || myLinksCache.has(url)) return;
-
-        console.log('saving link', url);
-        sembleClient.cards.addUrlToLibrary({ body: { url } });
-        addLinkToStorage(url);
-        break;
-      }
-      case 'semble-open-link':
-      case 'semble-open-page':
-      case 'semble-open-tab': {
-        const url = info.linkUrl || info.pageUrl;
-        if (url === undefined) return;
-        browser.tabs.create({ url: `https://semble.so/url?id=${url}` });
-        break;
-      }
-    }
-  });
+  const supportsTabs = await checkContextMenuSupport('tab');
+  if (supportsTabs) {
+    browser.contextMenus.create({ id: 'semble-save-tab', title: 'Save tab to Semble', contexts: ['tab'] });
+    browser.contextMenus.create({ id: 'semble-open-tab', title: 'Open tab in Semble', contexts: ['tab'] });
+  }
 }
+
+browser.runtime.onInstalled.addListener(() => setupContextMenu());
